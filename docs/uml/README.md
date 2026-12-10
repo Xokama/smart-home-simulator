@@ -2,11 +2,17 @@
 
 ## Диаграмма классов
 
-[Открыть в Mermaid Live](https://mermaid.live/edit#pako:eNqVU8FKw0AQ_ZWQU4q2H9BDL9qL9GTrzcsmGdOFZFM2u0UpBW1BL6L4J1ValFbsL-z-kZNsxMQkUPe0vHlv3gxvd2Z7sQ9217K9kCTJKSUBJ9Els_D4lIMnaMyswblBMo51EkcRYX7_GjwpYm7NTDE9R1wyxzP1loHnRekoDoIQBjQYi7xLSQ1ZS3DqpEMQI8ID-LcwcyvNTyLgpDQWRBOEhOQwBJbEvEQPaUQEXDAqSp5y4iPswBSYqPPtp4WkJEmkm3icuuDEbgJ8CrxVqE6kG9Jk3NzxLJackfCAKczlb1CdTq8uga6l3tVK7fVS36kt3jZ60dygkkOzvMar3e6ZQFLZHqm3aoOinX7SD0VpxSUVFpPIXddqpV_0wtL32GenH43aOKTT5iGkZnqpXtVOfagt3n5XzB7DYdzKMzlMlhOqGyDpDcdeqy_1icM_10p-Qm-i28eWjStEhPr4jWe2GEOUfWgfrogMhT1HAsH4hjfMQ1xwCYiYd5P_9xyefwOORI-A)
+[Открыть в Mermaid Live](https://mermaid.live/edit#pako:eNqVVMFKw0AQ_ZUlpxZtP6BIL9qLFARbb162yZguJJuy2S1KLWgLehHFP6miKK3YX9j9IyfZGBIboc1pmXlv3sy8zU4cN_LAaRHHDWgcHzHqCxqec4KfxwS4kkWcdE9tJMWQwygMKffIxAaTbw8uwVUSanUbmxbxJ4MYxBhEiaBGHkU8jIHLKlIm0knrRmWuULzm2nwVtR_5fgBd5g_lrq32QPap8GFnYqpW6p-GIGipLQhHGJJKQA94HIkSPGAh7uOMM7nTmjpJIi5RYjWIXcEGUIuyxdcL2ZEaBCwe_l_xOFKC02CLLuzhd1MH141GxeorQH-XXILkhjeb7ZzWIvpDL_TazM2tXuLp3cwsq8LrRqNt7Uhoa4Te6HckrcyjuS9SN7xOiEUfMtU3vTDPZkbMHdZZmQfLtgpJk5kFiZiZ6xe90p96iadcyF6F7bAbl2Q7Wv6LpQsuDFGVzhy2qax0MnuOahGs_YrTvulv_YUzP1klZ584OEpImYcvxsSRQwjTt8ODC6oC6UwRQNG93hV3MS6FAozY25M9LVl4-gMpI6Bd)
 
 ```mermaid
 classDiagram
     direction LR
+    class Command {
+        +execute()
+    }
+    class Observer {
+        +update(event)
+    }
     class CommandExecutor {
         +run(command)
     }
@@ -30,15 +36,17 @@ classDiagram
         +update(event)
     }
 
-    CommandExecutor ..> ToggleLightCommand : запускает
-    CommandExecutor ..> SetTargetCommand : запускает
+    Command <|-- ToggleLightCommand
+    Command <|-- SetTargetCommand
+    CommandExecutor ..> Command : запускает
     ToggleLightCommand --> Light : переключает
     SetTargetCommand --> ClimateUnit : задаёт цель
     Light ..> Events : публикует
     Camera ..> Events : публикует
     TemperatureSensor ..> Events : публикует
-    Events --> ClimateUnit : уведомляет
-    Events --> Journal : уведомляет
+    Observer <|-- ClimateUnit
+    Observer <|-- Journal
+    Events --> Observer : уведомляет
 ```
 
 ## Диаграмма последовательности

@@ -1,5 +1,11 @@
 classDiagram
     direction LR
+    class Command {
+        +execute()
+    }
+    class Observer {
+        +update(event)
+    }
     class CommandExecutor {
         +run(command)
     }
@@ -23,12 +29,14 @@ classDiagram
         +update(event)
     }
 
-    CommandExecutor ..> ToggleLightCommand : запускает
-    CommandExecutor ..> SetTargetCommand : запускает
+    Command <|-- ToggleLightCommand
+    Command <|-- SetTargetCommand
+    CommandExecutor ..> Command : запускает
     ToggleLightCommand --> Light : переключает
     SetTargetCommand --> ClimateUnit : задаёт цель
     Light ..> Events : публикует
     Camera ..> Events : публикует
     TemperatureSensor ..> Events : публикует
-    Events --> ClimateUnit : уведомляет
-    Events --> Journal : уведомляет
+    Observer <|-- ClimateUnit
+    Observer <|-- Journal
+    Events --> Observer : уведомляет
