@@ -1,5 +1,7 @@
+// Короткая запись для поиска HTML-элемента по его id.
 const byId = id => document.getElementById(id);
 
+// Переключаем вкладки. hidden скрывает раздел, а aria-pressed отмечает активную кнопку.
 function showJournal(open) {
   byId('control').hidden = open;
   byId('journal').hidden = !open;
@@ -10,16 +12,30 @@ function showJournal(open) {
 byId('show-control').onclick = () => showJournal(false);
 byId('show-journal').onclick = () => showJournal(true);
 
+// Эти метки показывают в журнале, кто вызвал изменение.
 const MANUAL = 'Вручную';
 const AUTO = 'Автоматически';
 
+// Общий контракт для всех подписчиков издателя событий.
+class Observer {
+  update(event) {
+    throw new Error('Подкласс Observer должен реализовать update(event)');
+  }
+}
+
+// Паттерн «Наблюдатель»: Events хранит подписчиков и передаёт каждому событие через update().
+// Подписчики в этом проекте — журнал (Journal) и климатическая установка (ClimateUnit).
 class Events {
   observers = [];
 
   subscribe(observer) {
+    if (!(observer instanceof Observer)) {
+      throw new TypeError('Подписчик должен наследовать Observer');
+    }
     this.observers.push(observer);
   }
 
+  // У события одно время, общее для всех подписчиков.
   publish(event) {
     event.time = new Date();
     for (const observer of this.observers) observer.update(event);
@@ -28,6 +44,7 @@ class Events {
 
 const events = new Events();
 
+// Светильник хранит своё состояние. При переключении он сообщает об изменении.
 class Light {
   on = false;
 
@@ -41,6 +58,7 @@ class Light {
   }
 }
 
+// Камера хранит факт присутствия человека у входа. Симулятор меняет этот статус.
 class Camera {
   person = false;
 
@@ -50,6 +68,7 @@ class Camera {
   }
 }
 
+// Датчик хранит текущую температуру и сообщает только о её изменении.
 class TemperatureSensor {
   value = 21;
 
@@ -61,14 +80,17 @@ class TemperatureSensor {
   }
 }
 
-class ClimateUnit {
+// Климатическая установка хранит заданную температуру и выбирает режим работы.
+class ClimateUnit extends Observer {
   target = 21;
   mode = 'Ожидание';
 
   constructor(sensor) {
+    super();
     this.sensor = sensor;
   }
 
+  // Пересчитываем режим, когда изменилось показание датчика или пользователь задал новую цель.
   update(event) {
     if (event.type !== 'temperature' && event.type !== 'target') return;
     const difference = this.target - this.sensor.value;
@@ -85,8 +107,18 @@ class ClimateUnit {
   }
 }
 
-class ToggleLightCommand {
+// Общий контракт для действий, которые принимает исполнитель команд.
+class Command {
+  execute() {
+    throw new Error('Подкласс Command должен реализовать execute()');
+  }
+}
+
+// Паттерн «Команда»: объект хранит светильник и источник действия.
+// Одна и та же команда работает для нажатия кнопки и случайного события.
+class ToggleLightCommand extends Command {
   constructor(light, source) {
+    super();
     this.light = light;
     this.source = source;
   }
@@ -96,8 +128,10 @@ class ToggleLightCommand {
   }
 }
 
-class SetTargetCommand {
+// Вторая команда: сохраняет желаемую температуру и передаёт её климатической установке.
+class SetTargetCommand extends Command {
   constructor(unit, value) {
+    super();
     this.unit = unit;
     this.value = value;
   }
@@ -107,13 +141,19 @@ class SetTargetCommand {
   }
 }
 
+// Исполнитель запускает любую команду через execute() по одному правилу.
 class CommandExecutor {
   run(command) {
+    if (!(command instanceof Command)) {
+      throw new TypeError('Команда должна наследовать Command');
+    }
     command.execute();
   }
 }
 
-class Journal {
+// Подписчик получает события и добавляет новые записи в начало списка.
+class Journal extends Observer {
+  // Пока человек у входа, храним текущую строку журнала. При уходе допишем время в неё же.
   detection = null;
 
   update(event) {
@@ -136,15 +176,18 @@ class Journal {
   }
 }
 
+// Создаём устройства и передаём климатической установке её датчик.
 const lights = [new Light('Свет 1'), new Light('Свет 2')];
 const camera = new Camera();
 const sensor = new TemperatureSensor();
 const unit = new ClimateUnit(sensor);
 const executor = new CommandExecutor();
 
+// Журнал записывает исходное событие первым, затем климат может сообщить о смене режима.
 events.subscribe(new Journal());
 events.subscribe(unit);
 
+// Привязываем каждую кнопку света к своему светильнику.
 lights.forEach((light, index) => {
   const button = byId('light-' + (index + 1));
   button.onclick = () => {
@@ -153,6 +196,7 @@ lights.forEach((light, index) => {
   };
 });
 
+// Отправляем команду с числом из формы, если введённое значение прошло проверку.
 byId('target-form').onsubmit = event => {
   event.preventDefault();
   const input = byId('target');
@@ -161,6 +205,7 @@ byId('target-form').onsubmit = event => {
   render();
 };
 
+// Обновляем надписи на панели по текущему состоянию устройств.
 function render() {
   lights.forEach((light, index) => {
     const button = byId('light-' + (index + 1));
@@ -171,6 +216,8 @@ function render() {
   byId('climate').textContent = 'Датчик: ' + sensor.value + ' °C. Цель: ' + unit.target + ' °C. Климат: ' + unit.mode;
 }
 
+// Если галочка включена, симулятор выбирает один из четырёх вариантов:
+// переключить первый или второй свет, изменить статус камеры или температуру.
 function randomEvent() {
   if (!byId('random').checked) return;
   const choice = Math.floor(Math.random() * 4);
@@ -185,6 +232,8 @@ function randomEvent() {
   render();
 }
 
+// Случайное событие проверяем раз в 8 секунд.
+// Независимо от галочки климат каждые 3 секунды сдвигает температуру на 1 °C к цели.
 setInterval(randomEvent, 8000);
 setInterval(() => {
   if (sensor.value === unit.target) return;
@@ -192,4 +241,5 @@ setInterval(() => {
   render();
 }, 3000);
 
+// Показываем начальное состояние сразу при открытии страницы.
 render();
